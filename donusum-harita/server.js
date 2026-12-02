@@ -7,6 +7,7 @@ const { scanDnsDirectory, parseDnsContent } = require('./dns_parser');
 const PORT = process.env.PORT ? Number(process.env.PORT) : 3456;
 const HOST = process.env.HOST || '0.0.0.0';
 const DNS_ROOT = process.env.DNS_ROOT || path.resolve(__dirname, '..', 'DONUSUMLER');
+const BUNDLED_DATA_FILE = path.join(__dirname, 'data', 'transformations.json');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const BASE_TKGM = 'https://cbsapi.tkgm.gov.tr/megsiswebapi.v3/api';
 const MAX_BODY_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -26,7 +27,16 @@ let cachedData = null;
 
 function loadAll(force = false) {
   if (!cachedData || force) {
-    const items = scanDnsDirectory(DNS_ROOT);
+    let items = scanDnsDirectory(DNS_ROOT);
+    if (items.length === 0 && fs.existsSync(BUNDLED_DATA_FILE)) {
+      try {
+        const raw = fs.readFileSync(BUNDLED_DATA_FILE, 'utf8');
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) items = parsed;
+      } catch (err) {
+        console.error('Paket veri okuma hatası:', err.message);
+      }
+    }
     cachedData = {
       scannedAt: new Date().toISOString(),
       total: items.length,
