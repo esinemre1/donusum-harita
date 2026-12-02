@@ -21,6 +21,8 @@ Windows'ta doğrudan `donusum-harita/BASLAT.bat` dosyasına çift tıklayarak da
 
 ## Render Üzerinde Yayınlama
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/esinemre1/donusum-harita)
+
 Depoda hazır `render.yaml` (Blueprint) ve `package.json` bulunur:
 - **Build Command**: *(boş bırakılabilir veya `npm install`)*
 - **Start Command**: `npm start`
