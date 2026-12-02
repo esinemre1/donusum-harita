@@ -1,0 +1,13 @@
+{
+  "name": "donusum-harita",
+  "version": "1.0.0",
+  "description": "Netcad .DNS Jeodezik Dönüşüm Harita, Uydu Poligon & TKGM MEGSİS Parsel Eşleştirme Sistemi",
+  "main": "donusum-harita/server.js",
+  "scripts": {
+    "start": "node donusum-harita/server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT"
+}

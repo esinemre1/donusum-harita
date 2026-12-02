@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: donusum-harita
+    runtime: node
+    region: frankfurt
+    plan: free
+    buildCommand: echo "No external dependencies needed"
+    startCommand: node donusum-harita/server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production

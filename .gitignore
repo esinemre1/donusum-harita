@@ -1,0 +1,20 @@
+# Hassas ve yerel dönüşüm veri klasörü (GitHub/Render'a yüklenmez, sadece sürükle-bırak kullanılır)
+DONUSUMLER/
+*.dns
+*.DNS
+*.dnss
+*.DNSS
+*.NCZ
+*.$NCZ
+*.NCY
+*.NCN
+*.CKS
+*.DXF
+
+# Node / OS / IDE
+node_modules/
+.env
+.env.*
+.DS_Store
+Thumbs.db
+*.log

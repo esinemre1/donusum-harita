@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dönüşüm Harita — Netcad .DNS Uydu &amp; Poligon Sistemi</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- LEFT SIDEBAR -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
+              <line x1="9" y1="3" x2="9" y2="18" />
+              <line x1="15" y1="6" x2="15" y2="21" />
+            </svg>
+          </div>
+          <div>
+            <h1>Dönüşüm Harita</h1>
+            <p id="statsSubtitle">Yükleniyor...</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button id="btnRefresh" class="icon-btn" title="Klasörü yeniden tara">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+          </button>
+          <label class="icon-btn" title=".DNS dosyası yükle / sürükle">
+            <input id="fileUpload" type="file" accept=".dns,.dnss,.DNS,.DNSS" multiple hidden />
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+          </label>
+          <label class="icon-btn" title="Dönüşüm klasörü seç (alt klasörler dahil)">
+            <input id="folderUpload" type="file" webkitdirectory directory multiple hidden />
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+              <line x1="12" y1="11" x2="12" y2="17"></line>
+              <line x1="9" y1="14" x2="15" y2="14"></line>
+            </svg>
+          </label>
+        </div>
+      </div>
+
+      <!-- Sidebar Mode Tabs -->
+      <div class="sidebar-mode-tabs">
+        <button id="tabSidebarDns" class="sidebar-mode-btn active" data-mode="dns">
+          <span>📂 Dönüşümler</span>
+        </button>
+        <button id="tabSidebarTkgm" class="sidebar-mode-btn" data-mode="tkgm">
+          <span>📍 TKGM Parsel</span>
+          <span id="tkgmActiveBadge" class="mini-pill hidden"></span>
+        </button>
+      </div>
+
+      <!-- VIEW 1: DNS LIST -->
+      <div id="viewSidebarDns" class="sidebar-view">
+        <div class="search-section">
+          <div class="search-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input id="searchInput" type="text" placeholder="Dönüşüm, mahalle, ada ara... (örn. Bulduk)" autocomplete="off" />
+            <button id="clearSearch" class="clear-btn hidden" title="Temizle">&times;</button>
+          </div>
+
+          <div class="filter-chips" id="filterChips">
+            <button class="chip active" data-filter="ALL">Tümü</button>
+            <button class="chip chip-itrf" data-filter="ITRF">ITRF</button>
+            <button class="chip chip-ed50" data-filter="ED50">ED50</button>
+            <button class="chip chip-both" data-filter="BOTH">ED50↔ITRF</button>
+            <button class="chip chip-mevzi" data-filter="MEVZI">Mevzi↔Ülke</button>
+            <button class="chip chip-amat" data-filter="AMAT">$AMAT</button>
+          </div>
+
+          <label class="overview-toggle">
+            <input id="toggleAllPolygons" type="checkbox" />
+            <span class="toggle-slider"></span>
+            <span class="toggle-label">Tüm dönüşüm poligonlarını haritada göster</span>
+          </label>
+        </div>
+
+        <div id="fileList" class="file-list">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- VIEW 2: TKGM PARSEL SORGU -->
+      <div id="viewSidebarTkgm" class="sidebar-view hidden">
+        <div class="tkgm-form-section">
+          <div class="tkgm-form-grid">
+            <div class="tkgm-field">
+              <label for="tkgmIl">İl</label>
+              <select id="tkgmIl"><option value="">Yükleniyor...</option></select>
+            </div>
+            <div class="tkgm-field">
+              <label for="tkgmIlce">İlçe</label>
+              <select id="tkgmIlce" disabled><option value="">Önce il seçin</option></select>
+            </div>
+            <div class="tkgm-field">
+              <label for="tkgmMahalle">Mahalle / Köy</label>
+              <select id="tkgmMahalle" disabled><option value="">Önce ilçe seçin</option></select>
+            </div>
+            <div class="tkgm-row-2">
+              <div class="tkgm-field">
+                <label for="tkgmAda">Ada No</label>
+                <input id="tkgmAda" type="text" placeholder="Örn: 101 (yoksa 0)" autocomplete="off" />
+              </div>
+              <div class="tkgm-field">
+                <label for="tkgmParsel">Parsel No</label>
+                <input id="tkgmParsel" type="text" placeholder="Örn: 5" autocomplete="off" />
+              </div>
+            </div>
+          </div>
+
+          <div class="tkgm-actions">
+            <button id="btnTkgmQuery" class="btn-primary">Parseli Sorgula</button>
+            <button id="btnTkgmMapPick" class="btn-pick" title="Haritada bir parsele tıklayarak sorgula">🎯 Haritadan</button>
+            <button id="btnTkgmClear" class="btn-ghost" title="Parseli temizle">&times;</button>
+          </div>
+
+          <div id="tkgmStatus" class="tkgm-status hidden"></div>
+        </div>
+
+        <div id="tkgmResultsScroll" class="tkgm-results-scroll">
+          <!-- Parcel Summary Card -->
+          <div id="tkgmParcelCard" class="parcel-card hidden">
+            <div class="parcel-card-head">
+              <div>
+                <div class="parcel-ap" id="parcelAdaParsel">—</div>
+                <div class="parcel-loc" id="parcelLocation">—</div>
+              </div>
+              <button id="btnZoomParcel" class="icon-btn" title="Parsele odakla">⌖</button>
+            </div>
+            <div class="parcel-meta-grid">
+              <div class="parcel-meta-item">
+                <span>Tapu Alanı</span>
+                <strong id="parcelArea">—</strong>
+              </div>
+              <div class="parcel-meta-item">
+                <span>Nitelik</span>
+                <strong id="parcelNitelik">—</strong>
+              </div>
+              <div class="parcel-meta-item">
+                <span>Mevkii</span>
+                <strong id="parcelMevkii">—</strong>
+              </div>
+              <div class="parcel-meta-item">
+                <span>Kapsayan Dönüşüm</span>
+                <strong id="parcelMatchCount" class="match-count-strong">0</strong>
+              </div>
+            </div>
+
+            <label class="overview-toggle" style="margin-top:8px;">
+              <input id="toggleShowMatchingPolys" type="checkbox" />
+              <span class="toggle-slider"></span>
+              <span class="toggle-label">Tüm kapsayan dönüşüm sınırlarını çiz</span>
+            </label>
+          </div>
+
+          <!-- Matching Transformations Filter & List -->
+          <div id="tkgmMatchesWrap" class="tkgm-matches-wrap hidden">
+            <div class="match-filter-row" id="matchFilterChips">
+              <button class="chip active" data-mfilter="ALL">Tümü</button>
+              <button class="chip chip-itrf" data-mfilter="ITRF">ITRF</button>
+              <button class="chip chip-ed50" data-mfilter="ED50">ED50</button>
+              <button class="chip chip-both" data-mfilter="BOTH">ED50↔ITRF</button>
+              <button class="chip chip-mevzi" data-mfilter="MEVZI">Mevzi</button>
+            </div>
+            <div id="tkgmMatchesList"></div>
+          </div>
+
+          <div id="tkgmEmptyHint" class="empty-state">
+            İl / İlçe / Mahalle / Ada / Parsel girerek veya <b>🎯 Haritadan</b> butonuyla uydu görüntüsünde bir parsele tıklayarak hangi dönüşümlerde kaldığını anında görün.
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAP STAGE -->
+    <main class="map-stage">
+      <div id="map"></div>
+
+      <!-- Top Floating Control Bar -->
+      <div class="map-toolbar">
+        <button id="btnToggleSidebar" class="tool-btn" title="Listeyi aç/kapat">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+
+        <div class="toolbar-divider"></div>
+
+        <button id="btnLabels" class="tool-btn active" title="Nokta adlarını göster/gizle">
+          <span>Etiketler</span>
+        </button>
+        <button id="btnPolygon" class="tool-btn active" title="Kapsama poligonunu göster/gizle">
+          <span>Poligon</span>
+        </button>
+        <button id="btnFitBounds" class="tool-btn" title="Seçili dönüşüme odakla">
+          <span>Odakla</span>
+        </button>
+        <button id="btnQuickMapPick" class="tool-btn tool-btn-tkgm" title="Haritada tıklayarak TKGM parsel sorgula">
+          <span>🎯 Parsel Tıkla</span>
+        </button>
+
+        <div class="toolbar-divider"></div>
+
+        <div class="select-group" title="Dilim Orta Meridyeni (DOM)">
+          <label for="domSelect">DOM</label>
+          <select id="domSelect">
+            <option value="TM3:27">3° DOM 27°</option>
+            <option value="TM3:30">3° DOM 30°</option>
+            <option value="TM3:33" selected>3° DOM 33° (Konya)</option>
+            <option value="TM3:36">3° DOM 36°</option>
+            <option value="TM3:39">3° DOM 39°</option>
+            <option value="TM3:42">3° DOM 42°</option>
+            <option value="TM3:45">3° DOM 45°</option>
+            <option value="UTM6:33">6° UTM Zone 36 (33°)</option>
+          </select>
+        </div>
+
+        <div class="select-group" title="ED50 → WGS84 Datum Dönüşüm Modeli">
+          <label for="ed50ModelSelect">ED50</label>
+          <select id="ed50ModelSelect">
+            <option value="turkey7" selected>Türkiye 7P (~0.5m)</option>
+            <option value="konyaLocal">Konya Lokal (~0.27m)</option>
+            <option value="epsg1133">EPSG:1133 (~9m)</option>
+          </select>
+        </div>
+
+        <div class="select-group" title="Altlık Harita">
+          <label for="basemapSelect">Altlık</label>
+          <select id="basemapSelect">
+            <option value="googleHybrid" selected>Google Uydu (Hibrit)</option>
+            <option value="googleSat">Google Uydu (Saf)</option>
+            <option value="esriSat">Esri Uydu</option>
+            <option value="osm">OpenStreetMap</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Drop Overlay -->
+      <div id="dropOverlay" class="drop-overlay hidden">
+        <div class="drop-card">
+          <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <h3>.DNS Dosyası veya Klasörü Buraya Bırak</h3>
+          <p>Tekil .DNS dosyalarını veya tüm dönüşüm klasörünü sürükleyip anında uydu görüntüsünde inceleyin</p>
+        </div>
+      </div>
+
+      <!-- Bottom Status Pill -->
+      <div class="map-statusbar">
+        <span id="cursorCoords">Enlem: — , Boylam: —</span>
+        <span class="status-sep">|</span>
+        <span id="activeStatus">Soldan bir dönüşüm dosyası seçin</span>
+      </div>
+    </main>
+
+    <!-- RIGHT INSPECTOR DRAWER -->
+    <aside id="inspector" class="inspector hidden">
+      <div class="inspector-header">
+        <div class="inspector-title-wrap">
+          <div class="inspector-badges">
+            <span id="inspCategoryBadge" class="badge"></span>
+            <span id="inspDatumBadge" class="badge"></span>
+          </div>
+          <h2 id="inspTitle">—</h2>
+          <p id="inspFolder" class="insp-folder">—</p>
+        </div>
+        <button id="btnCloseInspector" class="icon-btn" title="Paneli kapat">&times;</button>
+      </div>
+
+      <div class="inspector-body">
+        <!-- Datum Control Box -->
+        <div id="datumControlBox" class="datum-box">
+          <div class="datum-box-head">
+            <span class="datum-box-title">Koordinat Sistemi / Gösterim</span>
+            <span id="datumReasonText" class="datum-reason"></span>
+          </div>
+          <div id="datumToggleGroup" class="segmented-control"></div>
+          <div id="compareSummary" class="compare-summary hidden"></div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Nokta</span>
+            <strong id="statPoints">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Kapsama Alanı</span>
+            <strong id="statArea">—</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Çevre</span>
+            <strong id="statPerim">—</strong>
+          </div>
+        </div>
+
+        <!-- Export Actions -->
+        <div class="export-row">
+          <button id="btnExportKml" class="btn-secondary">KML İndir (Google Earth)</button>
+          <button id="btnExportGeoJson" class="btn-secondary">GeoJSON</button>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="points">Ortak Noktalar</button>
+          <button class="tab-btn" data-tab="amat">$AMAT &amp; Nokta Test</button>
+        </div>
+
+        <!-- Tab: Points -->
+        <div id="tabPoints" class="tab-panel active">
+          <div class="table-wrap">
+            <table class="pts-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Nokta</th>
+                  <th id="thCol1">Kaynak (Y, X)</th>
+                  <th id="thCol2">Hedef (Y, X)</th>
+                </tr>
+              </thead>
+              <tbody id="pointsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tab: AMAT & Test -->
+        <div id="tabAmat" class="tab-panel">
+          <div class="amat-card">
+            <div class="amat-head">
+              <span>$AMAT Dönüşüm Matrisi</span>
+              <span id="amatSourceTag" class="mini-tag"></span>
+            </div>
+            <div id="amatGrid" class="amat-grid"></div>
+          </div>
+
+          <div id="liveTestCard" class="test-card">
+            <h4>Canlı Koordinat Testi</h4>
+            <p id="liveTestDesc" class="test-desc">Kaynak koordinat (Y, X) girin, dönüştürüp haritada işaretleyelim.</p>
+            <div class="test-inputs">
+              <div>
+                <label for="testY">Y (Sağa)</label>
+                <input id="testY" type="number" step="0.001" placeholder="Örn: 48573.911" />
+              </div>
+              <div>
+                <label for="testX">X (Yukarı)</label>
+                <input id="testX" type="number" step="0.001" placeholder="Örn: 50100.519" />
+              </div>
+            </div>
+            <div class="test-actions">
+              <button id="btnRunTest" class="btn-primary">Dönüştür &amp; Haritada Göster</button>
+              <button id="btnClearTest" class="btn-ghost">Temizle</button>
+            </div>
+            <div id="testResult" class="test-result hidden"></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="/geodesy.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
